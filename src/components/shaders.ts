@@ -197,31 +197,56 @@ export function wallMaterial(uniforms: {
           float y = vWall.y;
           float d = vTop - y;
           float around = atan(vWall.z / ${0.63}, vWall.x) * 6.0;
-          float grain = fbm2(vec2(around * 1.3, y * 9.0));
-          // rock: pale limestone in bands
-          float band = sin(y * 26.0 + grain * 4.0) * 0.5 + 0.5;
-          vec3 rock = mix(srgb(120.0, 108.0, 96.0), srgb(168.0, 154.0, 132.0), band * 0.6 + grain * 0.4);
+          // slow wobble for the edges between layers, and fine grain inside them
+          float warp = fbm2(vec2(around * 0.6, y * 2.0)) - 0.5;
+          float grain = vnoise(vec2(around * 9.0, y * 40.0));
+
+          // stone: broad, clean strata in warm sandstone colours
+          float layer = y * 2.4 + warp * 0.45;
+          float id = floor(layer);
+          float f = fract(layer);
+          float pick = hash2(vec2(id, 7.0));
+          vec3 rock = mix(srgb(178.0, 132.0, 108.0), srgb(204.0, 160.0, 128.0), pick);
+          rock = mix(rock, srgb(156.0, 112.0, 92.0), step(0.78, pick));
+          // a thin darker seam where one stratum sits on the next
+          rock *= 1.0 - 0.16 * smoothstep(0.05, 0.0, f) - 0.06 * smoothstep(0.12, 0.0, 1.0 - f);
+          rock *= 0.95 + 0.07 * grain;
+
           vec3 col = rock;
           if (vSea > 0.5) {
-            // under the seabed: sand, then rock
-            vec3 sand = mix(srgb(226.0, 200.0, 150.0), srgb(190.0, 160.0, 112.0), smoothstep(0.0, 0.25, d));
-            col = mix(sand, rock, smoothstep(0.18, 0.32, d + grain * 0.08));
+            // under the seabed: clean sand, then stone
+            vec3 sand = mix(srgb(236.0, 210.0, 160.0), srgb(212.0, 176.0, 124.0), smoothstep(0.0, 0.28, d));
+            sand *= 0.96 + 0.06 * grain;
+            col = mix(sand, rock, smoothstep(0.26, 0.3, d + warp * 0.08));
           } else {
-            vec3 grass = srgb(92.0, 150.0, 70.0);
-            vec3 soil = mix(srgb(110.0, 72.0, 44.0), srgb(150.0, 98.0, 58.0), smoothstep(0.05, 0.45, d) + grain * 0.2);
-            col = mix(grass, soil, smoothstep(0.02, 0.07, d));
-            col = mix(col, rock, smoothstep(0.42, 0.62, d + grain * 0.1));
-            // groundwater: the soaked layer above the hard rock
-            float wt = ${WATER_TABLE.toFixed(3)} + (grain - 0.5) * 0.05;
-            float wet = smoothstep(wt + 0.03, wt - 0.03, y) * smoothstep(wt - 0.5, wt - 0.4, y);
-            vec3 water = srgb(46.0, 132.0, 178.0);
-            float sparkle = smoothstep(0.82, 0.96, vnoise(vec2(around * 7.0 + uTime * 0.9, y * 30.0)));
-            col = mix(col, water, wet * (0.42 + 0.4 * uGround));
-            col += wet * sparkle * uGround * srgb(160.0, 230.0, 255.0) * 0.9;
+            // grass along the top, with tufts hanging over the edge
+            float tuft = pow(vnoise(vec2(around * 3.0, 1.7)), 3.0);
+            float lip = 0.035 + tuft * 0.07 + warp * 0.012;
+            vec3 grass = mix(srgb(96.0, 168.0, 70.0), srgb(122.0, 188.0, 84.0), grain);
+            // warm topsoil with a few pebbles, then caramel clay
+            vec3 topsoil = mix(srgb(122.0, 78.0, 52.0), srgb(142.0, 94.0, 60.0), grain);
+            float pebble = smoothstep(0.84, 0.9, vnoise(vec2(around * 22.0, y * 60.0)));
+            topsoil = mix(topsoil, srgb(196.0, 160.0, 128.0), pebble * 0.7);
+            vec3 clay = mix(srgb(200.0, 144.0, 92.0), srgb(218.0, 166.0, 108.0), grain);
+            float soilEnd = 0.17 + warp * 0.08;
+            col = mix(clay, topsoil, smoothstep(soilEnd + 0.015, soilEnd - 0.015, d));
+            col = mix(col, grass, smoothstep(lip + 0.01, lip - 0.01, d));
+            // stone starts just under high ground, and below the groundwater under the lowland
+            float wt = ${WATER_TABLE.toFixed(3)} + warp * 0.05;
+            float rockTop = mix(wt - 0.3, vTop - 0.45, smoothstep(0.6, 1.2, vTop));
+            col = mix(col, rock, smoothstep(rockTop + 0.02, rockTop - 0.02, y));
+            // groundwater: a clear blue layer of wet gravel, glinting, with a bright water table on top
+            float wet = smoothstep(wt + 0.012, wt - 0.012, y) * smoothstep(wt - 0.32, wt - 0.29, y);
+            float gravel = vnoise(vec2(around * 16.0, y * 46.0));
+            vec3 water = mix(srgb(58.0, 152.0, 210.0), srgb(132.0, 204.0, 238.0), smoothstep(0.5, 0.8, gravel) * 0.7);
+            col = mix(col, water, wet * (0.78 + 0.22 * uGround));
+            col += smoothstep(0.012, 0.0, abs(y - wt)) * srgb(200.0, 238.0, 255.0) * 0.6;
+            float sparkle = smoothstep(0.84, 0.96, vnoise(vec2(around * 7.0 + uTime * 0.9, y * 30.0)));
+            col += wet * sparkle * (0.3 + 0.7 * uGround) * srgb(190.0, 240.0, 255.0) * 0.8;
           }
-          // darker towards the underside, and fine cracks
-          col *= mix(0.55, 1.0, smoothstep(${BOTTOM.toFixed(3)}, ${(BOTTOM + 0.9).toFixed(3)}, y));
-          col *= 0.86 + 0.14 * smoothstep(0.1, 0.4, vnoise(vec2(around * 4.0, y * 14.0)));
+          // a soft shadow just under the top edge, and gently darker towards the underside
+          col *= 0.86 + 0.14 * smoothstep(0.0, 0.08, d);
+          col *= mix(0.68, 1.0, smoothstep(${BOTTOM.toFixed(3)}, ${(BOTTOM + 0.7).toFixed(3)}, y));
           diffuseColor.rgb = col;
         }`,
       );
