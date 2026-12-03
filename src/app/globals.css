@@ -1,0 +1,658 @@
+@import "tailwindcss";
+
+/* Laptop screens with little height, where the sticky panels have to tighten up to fit under the header */
+@custom-variant short (@media (min-width: 48rem) and (max-height: 50rem));
+
+/* A clear day by the sea: pale sky, deep-sea navy for words, sunshine yellow, river blue, leaf green and coral. */
+@theme {
+  --color-sky: #e3f4ff; /* page */
+  --color-panel: #ffffff; /* cards on top of the stage */
+  --color-ink: #13314f; /* primary text */
+  --color-muted: #4d6886; /* secondary text */
+  --color-sun: #ffc233; /* the Sun: main buttons */
+  --color-deep: #0a6aa6; /* step titles, the current step */
+  --color-sea: #19b3d6; /* Drip and the sea */
+  --color-leaf: #2f9e44; /* right answers, plants */
+  --color-coral: #e8590c; /* wrong answers */
+
+  --font-display: var(--font-itim), ui-rounded, sans-serif;
+  --font-sans: var(--font-noto-looped), ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  background: var(--color-sky);
+  color: var(--color-ink);
+  color-scheme: light;
+  scroll-behavior: smooth;
+  /* Itim has one weight: never let the browser smear a fake bold over it */
+  font-synthesis: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+p,
+li {
+  text-wrap: pretty;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  line-height: 1.75; /* Thai stacks vowels and tone marks above and below the line */
+  -webkit-font-smoothing: antialiased;
+}
+
+:lang(en) body {
+  line-height: 1.6;
+}
+
+::selection {
+  background: var(--color-sun);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2.5px solid var(--color-deep);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+@layer components {
+  .page-grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 1.5rem;
+    width: 100%;
+    max-width: 88rem;
+    margin-inline: auto;
+    padding-inline: clamp(1.25rem, 4vw, 3.5rem);
+  }
+
+  .skip-link {
+    position: fixed;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 40;
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    background: var(--color-sun);
+    color: var(--color-ink);
+    font-weight: 600;
+    transform: translateY(-200%);
+  }
+  .skip-link:focus-visible {
+    transform: none;
+  }
+
+  /* A wash of pale sky between the 3D stage and the text, so every line sits on a calm ground */
+  .reading-band {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    background: linear-gradient(
+      to top,
+      color-mix(in srgb, var(--color-sky) 94%, transparent) 0%,
+      color-mix(in srgb, var(--color-sky) 84%, transparent) 44%,
+      transparent 64%
+    );
+  }
+  @media (min-width: 768px) {
+    .reading-band {
+      inset: 0 auto 0 0;
+      width: min(52rem, 58vw);
+      background: linear-gradient(
+        to right,
+        color-mix(in srgb, var(--color-sky) 88%, transparent) 0%,
+        color-mix(in srgb, var(--color-sky) 70%, transparent) 56%,
+        transparent 100%
+      );
+    }
+  }
+
+  .site-header {
+    background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--color-sky) 92%, transparent) 0%,
+      color-mix(in srgb, var(--color-sky) 60%, transparent) 65%,
+      transparent 100%
+    );
+    padding-bottom: 1.25rem;
+  }
+
+  .nav-link {
+    color: var(--color-muted);
+    transition: color 150ms ease;
+  }
+  .nav-link:hover {
+    color: var(--color-ink);
+  }
+
+  .reading {
+    text-shadow: 0 0 14px color-mix(in srgb, var(--color-sky) 90%, transparent);
+  }
+
+  .display-1 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(2.7rem, 5.6vw, 5rem);
+    line-height: 1.16;
+    text-wrap: balance;
+  }
+  :lang(en) .display-1 {
+    line-height: 1.02;
+  }
+
+  .display-2 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(2rem, 3.4vw, 3.1rem);
+    line-height: 1.22;
+    text-wrap: balance;
+  }
+  :lang(en) .display-2 {
+    line-height: 1.06;
+  }
+
+  /* on a phone, a tall block of text gets its own card so the island behind it doesn't get in the way */
+  @media (max-width: 767px) {
+    .phone-card {
+      padding: 1.1rem 1.15rem 1rem;
+      border-radius: 1.5rem;
+      background: color-mix(in srgb, var(--color-panel) 86%, transparent);
+      border: 1.5px solid color-mix(in srgb, var(--color-deep) 14%, transparent);
+      backdrop-filter: blur(6px);
+      text-shadow: none;
+    }
+  }
+
+  .lede {
+    font-size: clamp(1rem, 1.25vw, 1.125rem);
+    color: color-mix(in srgb, var(--color-ink) 88%, transparent);
+    max-width: 46ch;
+  }
+
+  /* the step being told: a rounded card like a page of a picture book */
+  .step-card {
+    max-width: 30rem;
+    padding: 1rem 1.25rem 1.1rem;
+    border-radius: 1.5rem;
+    background: color-mix(in srgb, var(--color-panel) 86%, transparent);
+    border: 1.5px solid color-mix(in srgb, var(--color-deep) 16%, transparent);
+    box-shadow: 0 10px 30px -14px
+      color-mix(in srgb, var(--color-deep) 45%, transparent);
+    text-shadow: none;
+    backdrop-filter: blur(6px);
+  }
+  .step-title {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(1.5rem, 2.3vw, 2rem);
+    line-height: 1.3;
+    color: var(--color-deep);
+  }
+  .step-body {
+    font-size: 1rem;
+    line-height: 1.75;
+  }
+  :lang(en) .step-body {
+    line-height: 1.55;
+  }
+  @media (min-width: 768px) {
+    .step-body {
+      font-size: 1.0625rem;
+    }
+  }
+
+  /* step markers: little drops that fill up as the story goes on */
+  .step-dot {
+    display: block;
+    width: 1.75rem;
+    height: 1.75rem;
+    position: relative;
+    cursor: pointer;
+  }
+  .step-dot::before {
+    content: "";
+    position: absolute;
+    inset: 0.45rem;
+    border-radius: 0 50% 50% 50%;
+    rotate: 45deg;
+    border: 2px solid color-mix(in srgb, var(--color-deep) 60%, transparent);
+    background: var(--color-panel);
+    transition:
+      background-color 200ms ease,
+      border-color 200ms ease,
+      scale 200ms ease;
+  }
+  .step-dot[data-done]::before {
+    background: color-mix(in srgb, var(--color-deep) 45%, white);
+  }
+  .step-dot[aria-current]::before {
+    background: var(--color-sea);
+    border-color: var(--color-deep);
+    scale: 1.3;
+  }
+
+  .fact {
+    max-width: 30rem;
+    font-size: 0.9375rem;
+    color: color-mix(in srgb, var(--color-ink) 92%, transparent);
+  }
+  .fact-tag {
+    display: inline-block;
+    margin-right: 0.35rem;
+    padding: 0 0.6rem;
+    border-radius: 999px;
+    background: var(--color-leaf);
+    color: white;
+    font-weight: 600;
+    font-size: 0.8125rem;
+    text-shadow: none;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+    padding: 0 0.95rem;
+    border-radius: 999px;
+    border: 1.5px solid color-mix(in srgb, var(--color-ink) 30%, transparent);
+    background: color-mix(in srgb, var(--color-panel) 70%, transparent);
+    font-weight: 600;
+    font-size: 0.9375rem;
+    color: var(--color-ink);
+    transition: border-color 150ms ease;
+  }
+  .chip:hover {
+    border-color: var(--color-ink);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 3rem;
+    padding: 0 1.6rem;
+    border-radius: 999px;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 1.1875rem;
+    text-shadow: none;
+    transition:
+      transform 150ms ease,
+      background-color 150ms ease,
+      border-color 150ms ease;
+  }
+  .btn:active {
+    transform: translateY(1px) scale(0.98);
+  }
+  .btn-sun {
+    background: var(--color-sun);
+    color: var(--color-ink);
+    box-shadow:
+      0 3px 0 #e0a100,
+      0 10px 24px -10px color-mix(in srgb, #e0a100 80%, transparent);
+  }
+  .btn-sun:hover {
+    background: #ffcd55;
+  }
+  .btn-line {
+    border: 2px solid color-mix(in srgb, var(--color-ink) 35%, transparent);
+    background: color-mix(in srgb, var(--color-panel) 60%, transparent);
+    color: var(--color-ink);
+  }
+  .btn-line:hover {
+    border-color: var(--color-ink);
+  }
+
+  /* names floating next to things in the 3D scene; stages of the cycle wear the cycle's colours */
+  .label {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    padding: 0.1rem 0.8rem 0.15rem;
+    border-radius: 999px;
+    font-family: var(--font-display);
+    font-size: 1rem;
+    color: var(--color-ink);
+    background: color-mix(in srgb, white 88%, transparent);
+    border: 2px solid color-mix(in srgb, var(--color-ink) 22%, transparent);
+    box-shadow: 0 4px 14px -8px
+      color-mix(in srgb, var(--color-ink) 60%, transparent);
+    user-select: none;
+  }
+  @media (max-width: 767px) {
+    .label {
+      font-size: 0.875rem;
+      padding-inline: 0.6rem;
+    }
+  }
+  .label-sun {
+    border-color: var(--color-sun);
+    color: #9a5b00;
+  }
+  .label-up {
+    border-color: #ff9f1c;
+    color: #b45309;
+  }
+  .label-leaf {
+    border-color: var(--color-leaf);
+    color: #237a35;
+  }
+  .label-sky {
+    border-color: #3a86ff;
+    color: #1d5fc4;
+  }
+  .label-water {
+    border-color: var(--color-sea);
+    color: #0b7895;
+  }
+  .label-deep {
+    border-color: #1d4ed8;
+    color: white;
+    background: color-mix(in srgb, #1e40af 88%, transparent);
+  }
+  .label-drop {
+    background: var(--color-sea);
+    border-color: var(--color-sea);
+    color: white;
+  }
+
+  /* loading: a drop filling up */
+  .loader-drop {
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 0 50% 50% 50%;
+    rotate: 45deg;
+    border: 2.5px solid var(--color-sea);
+    background: linear-gradient(-45deg, var(--color-sea) 50%, transparent 50%) 0
+      0 / 300% 300%;
+    animation: fill 1.6s ease-in-out infinite alternate;
+  }
+  @keyframes fill {
+    from {
+      background-position: 0 0;
+    }
+    to {
+      background-position: 100% 100%;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .loader-drop {
+      animation: none;
+      background-position: 50% 50%;
+    }
+  }
+
+  /* all of Earth's water as 100 drops */
+  .drop-grid {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 0.4rem 0.45rem;
+    max-width: 19rem;
+  }
+  @media (max-width: 767px) {
+    .drop-grid {
+      gap: 0.25rem 0.3rem;
+      max-width: 14rem;
+    }
+  }
+  .drop-dot {
+    display: block;
+    aspect-ratio: 1;
+    border-radius: 0 50% 50% 50%;
+    rotate: 45deg;
+    scale: 0.74;
+    background: var(--color-sea);
+  }
+  .drop-dot[data-kind="ice"] {
+    background: white;
+    box-shadow: inset 0 0 0 2px #9cc9e6;
+  }
+  .drop-dot[data-kind="fresh"] {
+    background: var(--color-sun);
+    box-shadow: 0 0 12px 2px
+      color-mix(in srgb, var(--color-sun) 80%, transparent);
+  }
+  .legend {
+    display: grid;
+    gap: 0.25rem;
+  }
+  .legend li {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+  }
+  .legend .drop-dot {
+    width: 1.15rem;
+    flex: none;
+  }
+
+  /* the playground */
+  .play-panel {
+    max-width: 30rem;
+  }
+  .heat-slider {
+    appearance: none;
+    height: 2.75rem;
+    background: transparent;
+    cursor: pointer;
+  }
+  .heat-slider::-webkit-slider-runnable-track {
+    height: 0.7rem;
+    border-radius: 999px;
+    background: linear-gradient(
+      to right,
+      #7fd0ff,
+      var(--color-sun) 60%,
+      #ff7a45
+    );
+  }
+  .heat-slider::-moz-range-track {
+    height: 0.7rem;
+    border-radius: 999px;
+    background: linear-gradient(
+      to right,
+      #7fd0ff,
+      var(--color-sun) 60%,
+      #ff7a45
+    );
+  }
+  .heat-slider::-webkit-slider-thumb {
+    appearance: none;
+    width: 2rem;
+    height: 2rem;
+    margin-top: -0.65rem;
+    border-radius: 999px;
+    background: var(--color-sun);
+    border: 3px solid white;
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--color-ink) 40%, transparent);
+  }
+  .heat-slider::-moz-range-thumb {
+    width: 1.7rem;
+    height: 1.7rem;
+    border-radius: 999px;
+    background: var(--color-sun);
+    border: 3px solid white;
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--color-ink) 40%, transparent);
+  }
+  .status {
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    line-height: 1.4;
+    min-height: 2.8em;
+    color: var(--color-ink);
+    transition: color 300ms ease;
+  }
+  .status[data-weather="calm"] {
+    color: var(--color-muted);
+  }
+  .status[data-weather="rising"] {
+    color: #b45309;
+  }
+  .status[data-weather="heavy"] {
+    color: #4b5675;
+  }
+  .status[data-weather="raining"] {
+    color: var(--color-deep);
+  }
+  .meter {
+    flex: 1;
+    height: 0.8rem;
+    border-radius: 999px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--color-panel) 80%, transparent);
+    border: 1.5px solid color-mix(in srgb, var(--color-ink) 22%, transparent);
+  }
+  .meter-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(to right, #bfe3ff, #6b7896);
+    transition: width 250ms linear;
+  }
+
+  /* the quiz */
+  .quiz-card {
+    padding: 1rem 1.15rem 0.6rem;
+    border-radius: 1.5rem;
+    background: color-mix(in srgb, var(--color-panel) 88%, transparent);
+    border: 1.5px solid color-mix(in srgb, var(--color-deep) 14%, transparent);
+    box-shadow: 0 10px 30px -16px
+      color-mix(in srgb, var(--color-deep) 45%, transparent);
+    text-shadow: none;
+  }
+  .quiz-q {
+    display: flex;
+    gap: 0.65rem;
+    align-items: baseline;
+    font-weight: 600;
+    font-size: 1.0625rem;
+  }
+  .quiz-n {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 999px;
+    background: var(--color-sun);
+    color: var(--color-ink);
+    font-family: var(--font-display);
+    font-size: 1rem;
+    transform: translateY(0.1em);
+  }
+  .answer {
+    min-height: 2.9rem;
+    padding: 0.45rem 0.9rem;
+    border-radius: 1rem;
+    border: 2px solid color-mix(in srgb, var(--color-ink) 18%, transparent);
+    background: white;
+    text-align: left;
+    font-size: 0.9375rem;
+    line-height: 1.45;
+    transition:
+      border-color 150ms ease,
+      background-color 150ms ease;
+  }
+  .answer:hover:not(:disabled) {
+    border-color: var(--color-ink);
+  }
+  .answer:disabled {
+    opacity: 0.45;
+  }
+  .answer[data-result="right"] {
+    border-color: var(--color-leaf);
+    background: color-mix(in srgb, var(--color-leaf) 14%, white);
+  }
+  .answer[data-result="wrong"] {
+    border-color: var(--color-coral);
+    background: color-mix(in srgb, var(--color-coral) 10%, white);
+  }
+
+  /* the maker's credit: a tiny drop; hover it and it falls with a ripple to show the name */
+  .credit {
+    font-size: 0.875rem;
+    color: var(--color-muted);
+  }
+  .credit-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.375rem 0;
+  }
+  .credit-mark {
+    flex-shrink: 0;
+    overflow: visible;
+    opacity: 0.55;
+    transition: opacity 400ms ease;
+  }
+  .credit-drop {
+    transition: transform 450ms cubic-bezier(0.5, 0, 0.75, 0);
+  }
+  .credit-ripple {
+    opacity: 0;
+    transform-origin: 16px 28px;
+    transform: scale(0.3);
+    transition:
+      opacity 300ms ease 300ms,
+      transform 500ms ease-out 300ms;
+  }
+  .credit-name {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-decoration-color: color-mix(
+      in srgb,
+      var(--color-muted) 60%,
+      transparent
+    );
+    text-underline-offset: 4px;
+  }
+  .credit-link:hover .credit-mark,
+  .credit-link:focus-visible .credit-mark {
+    opacity: 1;
+  }
+  .credit-link:hover .credit-drop,
+  .credit-link:focus-visible .credit-drop {
+    transform: translateY(4px) scale(0.92, 1);
+  }
+  .credit-link:hover .credit-ripple,
+  .credit-link:focus-visible .credit-ripple {
+    opacity: 1;
+    transform: none;
+  }
+  /* on touch screens there is no hover, so the name stays quietly in view */
+  @media (hover: hover) {
+    .credit-text {
+      opacity: 0;
+      transform: translateX(-6px);
+      transition:
+        opacity 300ms ease,
+        transform 300ms ease;
+    }
+    .credit-link:hover .credit-text,
+    .credit-link:focus-visible .credit-text {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .credit-drop,
+    .credit-ripple,
+    .credit-text {
+      transition-property: opacity;
+    }
+    .credit-text,
+    .credit-link:hover .credit-drop,
+    .credit-link:focus-visible .credit-drop {
+      transform: none;
+    }
+  }
+}
