@@ -14,10 +14,9 @@ permissions:
 
 env:
   # Project identifiers, not credentials. The token lives in the VERCEL_TOKEN secret.
-  # Filled in once this site has its own Vercel project; until then the deploy job stops after its first step.
-  VERCEL_ORG_ID: ""
-  VERCEL_PROJECT_ID: ""
-  PRODUCTION_URL: ""
+  VERCEL_ORG_ID: team_UFyQgHxVAo7bpBpV4SOqqJM1
+  VERCEL_PROJECT_ID: prj_YReSDIZYd7JC5vQuAhVuAUT7fllB
+  PRODUCTION_URL: https://a-drop-s-journey.vercel.app
 
 jobs:
   check:

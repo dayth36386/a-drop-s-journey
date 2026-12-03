@@ -22,7 +22,7 @@ const notoLooped = Noto_Sans_Thai_Looped({
   weight: ["400", "500", "600"],
 });
 
-const SITE_URL = "https://a-drops-journey.vercel.app";
+const SITE_URL = "https://a-drop-s-journey.vercel.app";
 
 export function generateStaticParams() {
   return LANGS.map((lang) => ({ lang }));
