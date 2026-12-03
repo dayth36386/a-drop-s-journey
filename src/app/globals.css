@@ -3,44 +3,20 @@
 /* Laptop screens with little height, where the sticky panels have to tighten up to fit under the header */
 @custom-variant short (@media (min-width: 48rem) and (max-height: 50rem));
 
-/* Cherry-blossom spring: petal-pink sky, plum ink for words, sunshine yellow, river blue, rose for titles, leaf green and coral. */
+/* A clear day by the sea: pale sky, deep-sea navy for words, sunshine yellow, river blue, leaf green and coral. */
 @theme {
-  --color-sky: #ffeef4; /* page */
+  --color-sky: #e3f4ff; /* page */
   --color-panel: #ffffff; /* cards on top of the stage */
-  --color-ink: #2d2445; /* primary text */
-  --color-muted: #6a5a7c; /* secondary text */
+  --color-ink: #13314f; /* primary text */
+  --color-muted: #4d6886; /* secondary text */
   --color-sun: #ffc233; /* the Sun: main buttons */
-  --color-deep: #c02f6c; /* step titles, the current step */
+  --color-deep: #0a6aa6; /* step titles, the current step */
   --color-sea: #19b3d6; /* Drip and the sea */
   --color-leaf: #2f9e44; /* right answers, plants */
   --color-coral: #e8590c; /* wrong answers */
 
   --font-display: var(--font-itim), ui-rounded, sans-serif;
   --font-sans: var(--font-noto-looped), ui-sans-serif, system-ui, sans-serif;
-}
-
-/* Glass, after Apple's: a frosted, see-through pane with a bright rim where the light catches its edge */
-:root {
-  --glass-fill: linear-gradient(
-    160deg,
-    rgb(255 255 255 / 0.62),
-    rgb(255 255 255 / 0.34)
-  );
-  --glass-blur: blur(22px) saturate(170%);
-  --glass-edge: rgb(255 255 255 / 0.75);
-  --glass-inner:
-    inset 0 1px 0 rgb(255 255 255 / 0.9),
-    inset 0 -1px 1px rgb(255 255 255 / 0.3);
-  --glass-shadow:
-    0 18px 44px -18px rgb(120 40 86 / 0.35),
-    0 2px 8px -2px rgb(120 40 86 / 0.12);
-  --glass-rim: linear-gradient(
-    140deg,
-    rgb(255 255 255 / 0.95),
-    rgb(255 255 255 / 0.12) 38%,
-    rgb(255 255 255 / 0) 62%,
-    rgb(255 255 255 / 0.6)
-  );
 }
 
 html {
@@ -94,34 +70,6 @@ body {
     max-width: 88rem;
     margin-inline: auto;
     padding-inline: clamp(1.25rem, 4vw, 3.5rem);
-  }
-
-  .step-card,
-  .quiz-card {
-    position: relative;
-    background: var(--glass-fill);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
-    border: 1px solid var(--glass-edge);
-    box-shadow: var(--glass-inner), var(--glass-shadow);
-  }
-  .step-card::before,
-  .quiz-card::before {
-    content: "";
-    position: absolute;
-    inset: -1px;
-    border-radius: inherit;
-    padding: 1.5px;
-    background: var(--glass-rim);
-    -webkit-mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    mask-composite: exclude;
-    pointer-events: none;
   }
 
   .skip-link {
@@ -214,12 +162,10 @@ body {
   @media (max-width: 767px) {
     .phone-card {
       padding: 1.1rem 1.15rem 1rem;
-      border-radius: 1.75rem;
-      background: var(--glass-fill);
-      -webkit-backdrop-filter: var(--glass-blur);
-      backdrop-filter: var(--glass-blur);
-      border: 1px solid var(--glass-edge);
-      box-shadow: var(--glass-inner), var(--glass-shadow);
+      border-radius: 1.5rem;
+      background: color-mix(in srgb, var(--color-panel) 86%, transparent);
+      border: 1.5px solid color-mix(in srgb, var(--color-deep) 14%, transparent);
+      backdrop-filter: blur(6px);
       text-shadow: none;
     }
   }
@@ -234,8 +180,13 @@ body {
   .step-card {
     max-width: 30rem;
     padding: 1rem 1.25rem 1.1rem;
-    border-radius: 1.75rem;
+    border-radius: 1.5rem;
+    background: color-mix(in srgb, var(--color-panel) 86%, transparent);
+    border: 1.5px solid color-mix(in srgb, var(--color-deep) 16%, transparent);
+    box-shadow: 0 10px 30px -14px
+      color-mix(in srgb, var(--color-deep) 45%, transparent);
     text-shadow: none;
+    backdrop-filter: blur(6px);
   }
   .step-title {
     font-family: var(--font-display);
@@ -310,18 +261,15 @@ body {
     min-height: 2.25rem;
     padding: 0 0.95rem;
     border-radius: 999px;
-    border: 1px solid rgb(255 255 255 / 0.75);
-    background: rgb(255 255 255 / 0.28);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.9),
-      0 4px 12px -6px rgb(120 40 86 / 0.35);
+    border: 1.5px solid color-mix(in srgb, var(--color-ink) 30%, transparent);
+    background: color-mix(in srgb, var(--color-panel) 70%, transparent);
     font-weight: 600;
     font-size: 0.9375rem;
     color: var(--color-ink);
-    transition: background-color 150ms ease;
+    transition: border-color 150ms ease;
   }
   .chip:hover {
-    background: rgb(255 255 255 / 0.55);
+    border-color: var(--color-ink);
   }
 
   .btn {
@@ -343,39 +291,23 @@ body {
   .btn:active {
     transform: translateY(1px) scale(0.98);
   }
-  /* sunshine-tinted glass */
   .btn-sun {
-    background: linear-gradient(
-      180deg,
-      rgb(255 220 112 / 0.95),
-      rgb(255 190 46 / 0.9)
-    );
-    -webkit-backdrop-filter: blur(12px) saturate(160%);
-    backdrop-filter: blur(12px) saturate(160%);
-    border: 1px solid rgb(255 255 255 / 0.7);
+    background: var(--color-sun);
     color: var(--color-ink);
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.85),
-      inset 0 -3px 8px rgb(214 138 0 / 0.22),
-      0 12px 28px -12px rgb(214 138 0 / 0.65);
+      0 3px 0 #e0a100,
+      0 10px 24px -10px color-mix(in srgb, #e0a100 80%, transparent);
   }
   .btn-sun:hover {
-    background: linear-gradient(
-      180deg,
-      rgb(255 228 140 / 0.97),
-      rgb(255 200 70 / 0.93)
-    );
+    background: #ffcd55;
   }
   .btn-line {
-    background: var(--glass-fill);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
-    border: 1px solid var(--glass-edge);
-    box-shadow: var(--glass-inner), var(--glass-shadow);
+    border: 2px solid color-mix(in srgb, var(--color-ink) 35%, transparent);
+    background: color-mix(in srgb, var(--color-panel) 60%, transparent);
     color: var(--color-ink);
   }
   .btn-line:hover {
-    background: rgb(255 255 255 / 0.75);
+    border-color: var(--color-ink);
   }
 
   /* names floating next to things in the 3D scene; stages of the cycle wear the cycle's colours */
@@ -391,55 +323,47 @@ body {
     font-family: var(--font-display);
     font-size: 1rem;
     color: var(--color-ink);
-    --tint: white;
-    background: color-mix(in srgb, var(--tint) 22%, rgb(255 255 255 / 0.55));
-    -webkit-backdrop-filter: blur(10px) saturate(170%);
-    backdrop-filter: blur(10px) saturate(170%);
-    border: 1px solid rgb(255 255 255 / 0.85);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.9),
-      0 6px 18px -8px rgb(110 40 80 / 0.45);
+    background: color-mix(in srgb, white 88%, transparent);
+    border: 2px solid color-mix(in srgb, var(--color-ink) 22%, transparent);
+    box-shadow: 0 4px 14px -8px
+      color-mix(in srgb, var(--color-ink) 60%, transparent);
     user-select: none;
   }
-  /* phones: no blur on the moving labels, to keep scrolling smooth */
   @media (max-width: 767px) {
     .label {
       font-size: 0.875rem;
       padding-inline: 0.6rem;
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
-      background: color-mix(in srgb, var(--tint) 18%, rgb(255 255 255 / 0.82));
     }
   }
   .label-sun {
-    --tint: var(--color-sun);
+    border-color: var(--color-sun);
     color: #9a5b00;
   }
   .label-up {
-    --tint: #ff9f1c;
+    border-color: #ff9f1c;
     color: #b45309;
   }
   .label-leaf {
-    --tint: var(--color-leaf);
+    border-color: var(--color-leaf);
     color: #237a35;
   }
   .label-sky {
-    --tint: #3a86ff;
+    border-color: #3a86ff;
     color: #1d5fc4;
   }
   .label-water {
-    --tint: var(--color-sea);
+    border-color: var(--color-sea);
     color: #0b7895;
   }
-  .label.label-deep {
+  .label-deep {
+    border-color: #1d4ed8;
     color: white;
-    background: rgb(30 64 175 / 0.66);
-    border-color: rgb(255 255 255 / 0.45);
+    background: color-mix(in srgb, #1e40af 88%, transparent);
   }
-  .label.label-drop {
+  .label-drop {
+    background: var(--color-sea);
+    border-color: var(--color-sea);
     color: white;
-    background: color-mix(in srgb, var(--color-sea) 82%, transparent);
-    border-color: rgb(255 255 255 / 0.6);
   }
 
   /* loading: a drop filling up */
@@ -550,9 +474,7 @@ body {
     border-radius: 999px;
     background: var(--color-sun);
     border: 3px solid white;
-    box-shadow:
-      inset 0 1px 1px rgb(255 255 255 / 0.8),
-      0 4px 12px rgb(120 40 86 / 0.35);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--color-ink) 40%, transparent);
   }
   .heat-slider::-moz-range-thumb {
     width: 1.7rem;
@@ -587,9 +509,8 @@ body {
     height: 0.8rem;
     border-radius: 999px;
     overflow: hidden;
-    background: rgb(255 255 255 / 0.45);
-    border: 1px solid rgb(255 255 255 / 0.85);
-    box-shadow: inset 0 1px 3px rgb(120 40 86 / 0.18);
+    background: color-mix(in srgb, var(--color-panel) 80%, transparent);
+    border: 1.5px solid color-mix(in srgb, var(--color-ink) 22%, transparent);
   }
   .meter-fill {
     height: 100%;
@@ -601,7 +522,11 @@ body {
   /* the quiz */
   .quiz-card {
     padding: 1rem 1.15rem 0.6rem;
-    border-radius: 1.75rem;
+    border-radius: 1.5rem;
+    background: color-mix(in srgb, var(--color-panel) 88%, transparent);
+    border: 1.5px solid color-mix(in srgb, var(--color-deep) 14%, transparent);
+    box-shadow: 0 10px 30px -16px
+      color-mix(in srgb, var(--color-deep) 45%, transparent);
     text-shadow: none;
   }
   .quiz-q {
@@ -627,12 +552,9 @@ body {
   .answer {
     min-height: 2.9rem;
     padding: 0.45rem 0.9rem;
-    border-radius: 1.1rem;
-    border: 1px solid rgb(255 255 255 / 0.9);
-    background: rgb(255 255 255 / 0.5);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.95),
-      0 4px 14px -8px rgb(120 40 86 / 0.3);
+    border-radius: 1rem;
+    border: 2px solid color-mix(in srgb, var(--color-ink) 18%, transparent);
+    background: white;
     text-align: left;
     font-size: 0.9375rem;
     line-height: 1.45;
@@ -641,26 +563,18 @@ body {
       background-color 150ms ease;
   }
   .answer:hover:not(:disabled) {
-    background: rgb(255 255 255 / 0.82);
+    border-color: var(--color-ink);
   }
   .answer:disabled {
     opacity: 0.45;
   }
   .answer[data-result="right"] {
     border-color: var(--color-leaf);
-    background: color-mix(
-      in srgb,
-      var(--color-leaf) 18%,
-      rgb(255 255 255 / 0.7)
-    );
+    background: color-mix(in srgb, var(--color-leaf) 14%, white);
   }
   .answer[data-result="wrong"] {
     border-color: var(--color-coral);
-    background: color-mix(
-      in srgb,
-      var(--color-coral) 14%,
-      rgb(255 255 255 / 0.7)
-    );
+    background: color-mix(in srgb, var(--color-coral) 10%, white);
   }
 
   /* the maker's credit: a tiny drop; hover it and it falls with a ripple to show the name */
