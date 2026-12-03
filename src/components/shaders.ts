@@ -281,7 +281,7 @@ export function seaMaterial(uniforms: {
         col *= lit;
         // the evening sky reflected at a glancing angle
         float fres = pow(clamp(1.0 - dot(n, v), 0.0, 1.0), 4.0);
-        col = mix(col, srgb(205.0, 236.0, 255.0), fres * 0.3);
+        col = mix(col, srgb(222.0, 246.0, 252.0), fres * 0.3);
         // glitter on the path of sunlight
         vec3 hv = normalize(uSunDir + v);
         float spec = pow(max(dot(n, hv), 0.0), 220.0);
@@ -448,7 +448,7 @@ export function cloudMaterial(uniforms: {
         float wrap = clamp((dot(n, uSunDir) + 0.45) / 1.45, 0.0, 1.0);
         vec3 lit = mix(srgb(255.0, 255.0, 255.0), srgb(170.0, 178.0, 196.0), dark);
         vec3 warm = mix(srgb(255.0, 246.0, 228.0), lit, 0.5);
-        vec3 shade = mix(srgb(196.0, 214.0, 238.0), srgb(98.0, 106.0, 130.0), dark);
+        vec3 shade = mix(srgb(228.0, 206.0, 228.0), srgb(98.0, 106.0, 130.0), dark);
         vec3 col = mix(shade, mix(lit, warm, smoothstep(0.6, 1.0, wrap)), wrap);
         // flat, darker underside, as clouds have
         col *= mix(mix(0.62, 0.45, dark), 1.0, smoothstep(${CLOUD_BASE.toFixed(2)}, ${(CLOUD_BASE + 0.7).toFixed(2)}, vWorld.y) * (1.0 - vTrail) + vTrail);
@@ -725,9 +725,10 @@ export function skyMaterial() {
       ${SRGB}
       void main() {
         float y = vDir.y;
-        vec3 top = srgb(64.0, 160.0, 238.0);
-        vec3 horizon = srgb(206.0, 238.0, 255.0);
-        vec3 below = srgb(226.0, 243.0, 252.0);
+        // petal-pink spring sky, a little deeper overhead
+        vec3 top = srgb(238.0, 140.0, 184.0);
+        vec3 horizon = srgb(255.0, 212.0, 228.0);
+        vec3 below = srgb(255.0, 228.0, 238.0);
         vec3 col = y > 0.0 ? mix(horizon, top, pow(clamp(y * 1.6, 0.0, 1.0), 0.8)) : mix(horizon, below, clamp(-y * 3.0, 0.0, 1.0));
         gl_FragColor = vec4(col, 1.0);
       }`,

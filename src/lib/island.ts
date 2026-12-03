@@ -328,3 +328,27 @@ export function isPark(ix: number, iz: number) {
 export const MAP = { x0: -A * 1.08, x1: A * 1.08, z0: -B * 1.08, z1: B * 1.08 };
 
 export { TAU, smoothstep, mix };
+
+/* ------------------------------------------------------------------ landmarks of the spring town */
+/** Centre of a city block. */
+export const cellCentre = (ix: number, iz: number): [number, number] => [
+  CITY_O[0] + (ix + 0.5) * CITY_CELL,
+  CITY_O[1] + (iz + 0.5) * CITY_CELL,
+];
+
+/** Park blocks that hold a landmark instead of trees. */
+export const PAGODA_CELL: [number, number] = [11, 2];
+export const WHEEL_CELL: [number, number] = [0, 4];
+export const TOWER_CELL: [number, number] = [6, 5];
+export const isLandmarkCell = (ix: number, iz: number) =>
+  [PAGODA_CELL, WHEEL_CELL, TOWER_CELL].some(([a, b]) => a === ix && b === iz);
+
+/** The red bridge crosses the river at this point of its centre line, where the town meets the far bank. */
+export const BRIDGE_AT = 76;
+export const nearBridge = (x: number, z: number) => {
+  const [bx, bz] = RIVER.pts[BRIDGE_AT];
+  return Math.hypot(x - bx, z - bz) < 0.6;
+};
+
+/** A fishing boat out at sea, off the river mouth. */
+export const BOAT: [number, number] = [-2.9, 2.95];

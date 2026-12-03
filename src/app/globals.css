@@ -3,14 +3,14 @@
 /* Laptop screens with little height, where the sticky panels have to tighten up to fit under the header */
 @custom-variant short (@media (min-width: 48rem) and (max-height: 50rem));
 
-/* A clear day by the sea: pale sky, deep-sea navy for words, sunshine yellow, river blue, leaf green and coral. */
+/* Cherry-blossom spring: petal-pink sky, plum ink for words, sunshine yellow, river blue, rose for titles, leaf green and coral. */
 @theme {
-  --color-sky: #e3f4ff; /* page */
+  --color-sky: #ffeef4; /* page */
   --color-panel: #ffffff; /* cards on top of the stage */
-  --color-ink: #13314f; /* primary text */
-  --color-muted: #4d6886; /* secondary text */
+  --color-ink: #2d2445; /* primary text */
+  --color-muted: #6a5a7c; /* secondary text */
   --color-sun: #ffc233; /* the Sun: main buttons */
-  --color-deep: #0a6aa6; /* step titles, the current step */
+  --color-deep: #c02f6c; /* step titles, the current step */
   --color-sea: #19b3d6; /* Drip and the sea */
   --color-leaf: #2f9e44; /* right answers, plants */
   --color-coral: #e8590c; /* wrong answers */

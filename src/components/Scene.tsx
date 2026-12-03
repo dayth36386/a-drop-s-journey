@@ -26,8 +26,10 @@ import {
   fbm,
   height,
   islandRho,
+  isLandmarkCell,
   isPark,
   MAP,
+  nearBridge,
   nearRiver,
   outlinePoint,
   POOL,
@@ -52,6 +54,7 @@ import {
   type Weather,
 } from "@/lib/timeline";
 import { labelEls } from "./labels";
+import Landmarks from "./Landmarks";
 import {
   arrowMaterial,
   buildingMaterial,
@@ -476,10 +479,12 @@ function buildIsland() {
       flat(x, z, 1.0) &&
       !nearWater(x, z, 2.2) &&
       coast(x, z) > -0.35 &&
-      cityness(x, z) < 0.05,
+      cityness(x, z) < 0.05 &&
+      !nearBridge(x, z),
     [0.16, 0.3],
   );
-  const palms = scatter(
+  // small cherry trees along the top of the beach
+  const beachTrees = scatter(
     23,
     60,
     (x, z, h) =>
@@ -488,8 +493,9 @@ function buildIsland() {
       coast(x, z) > -0.72 &&
       coast(x, z) < 0.45 &&
       !nearWater(x, z, 2.4) &&
-      cityness(x, z) < 0.05,
-    [0.8, 1.15],
+      cityness(x, z) < 0.05 &&
+      !nearBridge(x, z),
+    [0.12, 0.17],
   );
   const mangroves = scatter(
     37,
@@ -510,7 +516,8 @@ function buildIsland() {
       h < 0.6 &&
       flat(x, z, 0.6) &&
       !nearWater(x, z, 2.2) &&
-      cityness(x, z) < 0.05,
+      cityness(x, z) < 0.05 &&
+      !nearBridge(x, z),
     [0.03, 0.05],
   );
   const rocks = scatter(
@@ -518,6 +525,7 @@ function buildIsland() {
     34,
     (x, z, h) =>
       cityness(x, z) < 0.05 &&
+      !nearBridge(x, z) &&
       ((h > -0.05 && h < 0.18 && coast(x, z) > -0.8) || nearWater(x, z, 2.8)),
     [0.05, 0.13],
   );
@@ -557,6 +565,8 @@ function buildIsland() {
       if (spots.some(([x, z]) => cityness(x, z) < 0.97)) continue;
       const ground = Math.min(...spots.map(([x, z]) => height(x, z)));
       if (isPark(ix, iz)) {
+        // the pagoda, the Ferris wheel and the tower stand in their own parks
+        if (isLandmarkCell(ix, iz)) continue;
         for (let k = 0; k < 4; k++) {
           const x = cx + (rand() - 0.5) * inner * 1.5;
           const z = cz + (rand() - 0.5) * inner * 1.5;
@@ -610,7 +620,7 @@ function buildIsland() {
     tanks,
     parkTrees,
     trees,
-    palms,
+    beachTrees,
     mangroves,
     flowers,
     rocks,
@@ -678,35 +688,6 @@ function jitter(g: THREE.BufferGeometry, amount: number, seed: number) {
   return g;
 }
 
-function palmGeometry() {
-  const trunk = new THREE.TubeGeometry(
-    new THREE.QuadraticBezierCurve3(
-      new THREE.Vector3(0, 0, 0),
-      new THREE.Vector3(0.06, 0.5, 0),
-      new THREE.Vector3(0.2, 0.95, 0),
-    ),
-    8,
-    0.028,
-    5,
-  );
-  const leaves: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < 7; i++) {
-    const leaf = new THREE.PlaneGeometry(0.1, 0.42, 1, 6);
-    const lp = leaf.attributes.position;
-    for (let j = 0; j < lp.count; j++) {
-      const y = lp.getY(j) + 0.21;
-      const w = Math.sin((y / 0.42) * Math.PI) * 1.1;
-      lp.setXYZ(j, lp.getX(j) * w, -y * y * 1.1, y);
-    }
-    leaf.rotateY((i / 7) * TAU + 0.3);
-    leaf.translate(0.2, 0.96, 0);
-    leaves.push(leaf);
-  }
-  const crown = mergeGeometries(leaves)!;
-  crown.computeVertexNormals();
-  return { trunk, crown };
-}
-
 function mangroveRoots() {
   const roots: THREE.BufferGeometry[] = [];
   for (let i = 0; i < 6; i++) {
@@ -731,27 +712,21 @@ function Plants({ mobile }: { mobile: boolean }) {
       0.5,
       0,
     );
-    const palm = palmGeometry();
     return {
       isl,
       trees: (mobile ? isl.trees.slice(0, 300) : isl.trees).concat(
         isl.parkTrees,
+        isl.beachTrees,
       ),
       crown,
       trunk,
-      palm,
       roots: mangroveRoots(),
       blob: jitter(new THREE.IcosahedronGeometry(1, 1), 0.3, 5),
       rock: jitter(new THREE.IcosahedronGeometry(1, 0), 0.4, 9),
       leafMat: new THREE.MeshStandardMaterial({ roughness: 0.85 }),
       barkMat: new THREE.MeshStandardMaterial({
-        color: "#7a5a3c",
+        color: "#6e4b3a",
         roughness: 1,
-      }),
-      palmLeafMat: new THREE.MeshStandardMaterial({
-        color: "#5fae3f",
-        roughness: 0.8,
-        side: THREE.DoubleSide,
       }),
       rockMat: new THREE.MeshStandardMaterial({
         color: "#a89a86",
@@ -759,18 +734,16 @@ function Plants({ mobile }: { mobile: boolean }) {
         flatShading: true,
       }),
       flowerMat: new THREE.MeshStandardMaterial({
-        color: "#ff4d5e",
+        color: "#ff8fbd",
         roughness: 0.6,
-        emissive: "#ff2244",
-        emissiveIntensity: 0.25,
+        emissive: "#ff4f94",
+        emissiveIntensity: 0.2,
       }),
     };
   }, [mobile]);
 
   const treeCrowns = useRef<THREE.InstancedMesh>(null);
   const treeTrunks = useRef<THREE.InstancedMesh>(null);
-  const palmTrunks = useRef<THREE.InstancedMesh>(null);
-  const palmCrowns = useRef<THREE.InstancedMesh>(null);
   const mangCrowns = useRef<THREE.InstancedMesh>(null);
   const mangRoots = useRef<THREE.InstancedMesh>(null);
   const flowers = useRef<THREE.InstancedMesh>(null);
@@ -785,30 +758,39 @@ function Plants({ mobile }: { mobile: boolean }) {
       "#4c9c3c",
       "#6aa83f",
     ].map(srgb);
+    const blossoms = [
+      "#ffb3cd",
+      "#ffc4d8",
+      "#f99dbf",
+      "#ffd5e3",
+      "#f48ab4",
+      "#fde0ea",
+    ].map(srgb);
     const c = new THREE.Color();
     parts.trees.forEach((t, i) => {
-      const trunkH = t.s * 1.1;
+      // cherry trees in bloom, with evergreens mixed in higher up the hills
+      const pick = (t.r * 97.13) % 1;
+      const pink = pick < (t.y > 1.3 ? 0.3 : 0.82);
+      const trunkH = t.s * (pink ? 0.9 : 1.1);
       dummy.position.set(t.x, t.y - 0.02, t.z);
       dummy.rotation.set(0, t.r * TAU, 0);
       dummy.scale.set(t.s, trunkH, t.s);
       dummy.updateMatrix();
       treeTrunks.current!.setMatrixAt(i, dummy.matrix);
       dummy.position.set(t.x, t.y + trunkH + t.s * 0.45, t.z);
-      dummy.scale.set(t.s, t.s * (0.85 + t.r * 0.3), t.s);
+      if (pink) dummy.scale.set(t.s * 1.2, t.s * (0.78 + t.r * 0.2), t.s * 1.2);
+      else dummy.scale.set(t.s, t.s * (0.85 + t.r * 0.3), t.s);
       dummy.updateMatrix();
       treeCrowns.current!.setMatrixAt(i, dummy.matrix);
-      c.copy(greens[Math.floor(t.r * greens.length)]).multiplyScalar(
-        0.85 + (t.y > 1.2 ? 0.1 : 0.2) * t.r,
-      );
+      if (pink)
+        c.copy(
+          blossoms[Math.floor(pick * 6.37) % blossoms.length],
+        ).multiplyScalar(0.92 + 0.12 * t.r);
+      else
+        c.copy(greens[Math.floor(t.r * greens.length)]).multiplyScalar(
+          0.85 + (t.y > 1.2 ? 0.1 : 0.2) * t.r,
+        );
       treeCrowns.current!.setColorAt(i, c);
-    });
-    parts.isl.palms.forEach((t, i) => {
-      dummy.position.set(t.x, t.y - 0.02, t.z);
-      dummy.rotation.set(0, t.r * TAU, 0);
-      dummy.scale.setScalar(t.s * 0.55);
-      dummy.updateMatrix();
-      palmTrunks.current!.setMatrixAt(i, dummy.matrix);
-      palmCrowns.current!.setMatrixAt(i, dummy.matrix);
     });
     parts.isl.mangroves.forEach((t, i) => {
       const base = Math.max(t.y, -0.02);
@@ -843,8 +825,6 @@ function Plants({ mobile }: { mobile: boolean }) {
     for (const m of [
       treeCrowns,
       treeTrunks,
-      palmTrunks,
-      palmCrowns,
       mangCrowns,
       mangRoots,
       flowers,
@@ -866,14 +846,6 @@ function Plants({ mobile }: { mobile: boolean }) {
       <instancedMesh
         ref={treeCrowns}
         args={[parts.crown, parts.leafMat, parts.trees.length]}
-      />
-      <instancedMesh
-        ref={palmTrunks}
-        args={[parts.palm.trunk, parts.barkMat, isl.palms.length]}
-      />
-      <instancedMesh
-        ref={palmCrowns}
-        args={[parts.palm.crown, parts.palmLeafMat, isl.palms.length]}
       />
       <instancedMesh
         ref={mangRoots}
@@ -1848,7 +1820,7 @@ function Sun() {
       skyMat: skyMaterial(),
       shadowMat: new THREE.MeshBasicMaterial({
         map: glowTexture(128, 1.6),
-        color: "#5d86b3",
+        color: "#a3739a",
         transparent: true,
         opacity: 0.3,
         depthWrite: false,
@@ -1873,7 +1845,7 @@ function Sun() {
         <planeGeometry args={[A * 2.7, B * 2.9]} />
       </mesh>
       <directionalLight position={SUN_POS} intensity={2.6} color="#fff1d8" />
-      <hemisphereLight args={["#e2f3ff", "#a9cf84", 1.25]} />
+      <hemisphereLight args={["#fff0f5", "#a9cf84", 1.25]} />
       <directionalLight position={[3, 4, 12]} intensity={0.9} color="#ffffff" />
     </group>
   );
@@ -1965,6 +1937,7 @@ function Stage({ onReady, mobile }: { onReady: () => void; mobile: boolean }) {
       <Island />
       <Plants mobile={mobile} />
       <City />
+      <Landmarks mobile={mobile} px={U.px} />
       <Reef />
       <Water />
       <Clouds />
@@ -1990,7 +1963,7 @@ export default function Scene({
       camera={{ fov: 36, near: 0.05, far: 200, position: [-1.2, 7.6, 15.8] }}
       aria-hidden
     >
-      <color attach="background" args={["#cdeeff"]} />
+      <color attach="background" args={["#ffd8e7"]} />
       <Suspense fallback={null}>
         <Stage onReady={onReady} mobile={mobile} />
         <EffectComposer multisampling={mobile ? 0 : 4}>
