@@ -34,6 +34,13 @@ export async function generateMetadata({
   const { lang } = await params;
   if (!hasLang(lang)) return {};
   const { title, description } = UI[lang];
+  // Link-preview card per language, drawn on the site's own whole-cycle view
+  const image = {
+    url: `/og/${lang}.jpg`,
+    width: 1200,
+    height: 630,
+    alt: title,
+  };
   return {
     metadataBase: new URL(SITE_URL),
     title,
@@ -49,8 +56,14 @@ export async function generateMetadata({
       description,
       locale: lang === "th" ? "th_TH" : "en_US",
       alternateLocale: lang === "th" ? "en_US" : "th_TH",
+      images: [image],
     },
-    twitter: { card: "summary_large_image", title, description },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [image],
+    },
   };
 }
 

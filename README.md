@@ -2,8 +2,14 @@
 
 A scroll-along 3D lesson for kids on the water cycle, in Thai and English.
 
+**Live site:** https://a-drop-s-journey.vercel.app (Thai at
+[/th](https://a-drop-s-journey.vercel.app/th), English at
+[/en](https://a-drop-s-journey.vercel.app/en))
+
 <p align="center">
-  <img src="docs/screenshots/loop.jpg" width="800" alt="The floating island on a bright day, with arrows round the whole water cycle: vapour rising from the sea, rain from the cloud, and the river running past the city back to the sea">
+  <a href="https://a-drop-s-journey.vercel.app/en">
+    <img src="docs/demo.webp" width="800" alt="Scrolling through the lessons: Drip in the sea, vapour rising to the cloud, rain on the mountains, the river running past the city, groundwater on the island's cut face, and arrows round the whole cycle">
+  </a>
 </p>
 
 Made by [Dechawiwatwong Detchang](https://github.com/dayth36386).
@@ -20,6 +26,10 @@ Drip, a little drop of water, travels round a floating island on a bright, sunny
 Then comes a picture of all Earth's water as 100 drops, a playground where you set the Sun's heat and watch the cloud fill up until it rains, and a short quiz.
 
 ## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/loop.jpg" width="800" alt="The floating island on a bright day, with arrows round the whole water cycle: vapour rising from the sea, rain from the cloud, and the river running past the city back to the sea">
+</p>
 
 <table>
   <tr>
