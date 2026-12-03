@@ -93,6 +93,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
                 {t.start}
               </a>
             </div>
+            <p className="mt-4 text-sm text-muted">{t.tapHint}</p>
           </div>
         </div>
       </section>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   Bloom,
   EffectComposer,
@@ -103,6 +103,36 @@ const live = {
   drop: new THREE.Vector3(),
 };
 
+/** What a tap on the island has set going. Times are on the render clock, in seconds. */
+const fx = {
+  now: 0,
+  rainAt: -99, // the cloud was tapped: a short shower
+  heatAt: -99, // the Sun was tapped: a burst of sunshine
+  jumpAt: -99, // Drip was tapped: a hop
+  rain: 0,
+  heat: 0,
+};
+/** Rings spreading on the sea where it was tapped. */
+const ripples: { x: number; z: number; at: number }[] = [];
+const RIPPLES = 10;
+function addRipple(x: number, z: number) {
+  ripples.push({ x, z, at: fx.now }, { x, z, at: fx.now + 0.25 });
+  while (ripples.length > RIPPLES) ripples.shift();
+}
+/** Trees and buildings wobbling after a tap: instance index to tap time. */
+const bounces = {
+  trees: new Map<number, number>(),
+  buildings: new Map<number, number>(),
+};
+/** Meshes a tap can land on. */
+const pick = {
+  ground: null as THREE.Mesh | null,
+  trees: null as THREE.InstancedMesh | null,
+  buildings: null as THREE.InstancedMesh | null,
+};
+/** The mouse, for the gentle lean of the view on computers. */
+const pointer = { fine: false, x: 0, y: 0, sx: 0, sy: 0 };
+
 /** Uniforms shared by many materials; mutated once per frame. */
 const U = {
   time: { value: 0 },
@@ -189,6 +219,25 @@ function Director() {
     for (const f of Object.keys(eff) as (keyof typeof eff)[])
       eff[f] = lerp(key[f], sim[f], u);
 
+    // taps on the island add a quick shower from the cloud, or a burst of sunshine, on top
+    fx.now = t;
+    const ease = (v: number, on: boolean) =>
+      v + ((on ? 1 : 0) - v) * (1 - Math.exp(-dt * (on ? 3 : 1)));
+    fx.rain = ease(fx.rain, t - fx.rainAt < 3.2);
+    fx.heat = ease(fx.heat, t - fx.heatAt < 3);
+    if (fx.rain > 0.002) {
+      eff.cloud = Math.max(eff.cloud, 0.8 * fx.rain);
+      eff.dark = Math.max(eff.dark, 0.85 * fx.rain);
+      eff.rain = Math.max(eff.rain, fx.rain);
+      eff.runoff = Math.max(eff.runoff, 0.7 * fx.rain);
+      eff.flow = Math.max(eff.flow, 0.9 * fx.rain);
+    }
+    if (fx.heat > 0.002) {
+      eff.heat = Math.max(eff.heat, 0.9 * fx.heat);
+      eff.vapour = Math.max(eff.vapour, fx.heat);
+      eff.transp = Math.max(eff.transp, 0.7 * fx.heat);
+    }
+
     U.time.value = t;
     U.heat.value = eff.heat;
     U.vapour.value = eff.vapour;
@@ -261,6 +310,17 @@ function CameraRig() {
       const lift = 0.5 * halfHeight * Math.min(1, (1 - aspect) / 0.5);
       pos.addScaledVector(camUp, -lift);
       look.addScaledVector(camUp, -lift);
+    }
+
+    // on a computer, the view leans a little with the mouse
+    if (pointer.fine && !timeline.reducedMotion) {
+      pointer.sx += (pointer.x - pointer.sx) * 0.06;
+      pointer.sy += (pointer.y - pointer.sy) * 0.06;
+      const forward = tmp.a.subVectors(look, pos);
+      const dist = forward.length();
+      const camUp = tmp.b.crossVectors(tmp.right, forward).normalize();
+      pos.addScaledVector(tmp.right, pointer.sx * dist * 0.035);
+      pos.addScaledVector(camUp, pointer.sy * dist * 0.02);
     }
 
     camera.position.copy(pos);
@@ -651,9 +711,16 @@ function Island() {
       ),
     };
   }, []);
+  const ground = useRef<THREE.Mesh>(null);
+  useEffect(() => {
+    pick.ground = ground.current;
+    return () => {
+      pick.ground = null;
+    };
+  }, []);
   return (
     <group>
-      <mesh geometry={parts.top} material={parts.topMat} />
+      <mesh ref={ground} geometry={parts.top} material={parts.topMat} />
       <mesh geometry={parts.wall} material={parts.wallMat} />
       <mesh geometry={parts.cap} material={parts.capMat} />
       <mesh geometry={parts.seaSide} material={parts.sideMat} renderOrder={1} />
@@ -664,6 +731,33 @@ function Island() {
 
 /* ------------------------------------------------------------------ plants and rocks */
 const dummy = new THREE.Object3D();
+
+/** Places one tree; wob above or below 0 squashes the crown like jelly after a tap. */
+function placeTree(
+  trunks: THREE.InstancedMesh,
+  crowns: THREE.InstancedMesh,
+  t: Spot,
+  i: number,
+  wob: number,
+) {
+  const trunkH = t.s * 1.1 * (1 - 0.08 * wob);
+  dummy.position.set(t.x, t.y - 0.02, t.z);
+  dummy.rotation.set(0, t.r * TAU, 0);
+  dummy.scale.set(t.s, trunkH, t.s);
+  dummy.updateMatrix();
+  trunks.setMatrixAt(i, dummy.matrix);
+  dummy.position.set(t.x, t.y + trunkH + t.s * 0.45, t.z);
+  dummy.scale.set(
+    t.s * (1 + 0.25 * wob),
+    t.s * (0.85 + t.r * 0.3) * (1 - 0.2 * wob),
+    t.s * (1 + 0.25 * wob),
+  );
+  dummy.updateMatrix();
+  crowns.setMatrixAt(i, dummy.matrix);
+}
+
+/** A tap's wobble: quick, and gone in about a second. */
+const wobble = (age: number) => Math.sin(age * 16) * Math.exp(-age * 3.2);
 
 function jitter(g: THREE.BufferGeometry, amount: number, seed: number) {
   const p = g.attributes.position;
@@ -787,16 +881,7 @@ function Plants({ mobile }: { mobile: boolean }) {
     ].map(srgb);
     const c = new THREE.Color();
     parts.trees.forEach((t, i) => {
-      const trunkH = t.s * 1.1;
-      dummy.position.set(t.x, t.y - 0.02, t.z);
-      dummy.rotation.set(0, t.r * TAU, 0);
-      dummy.scale.set(t.s, trunkH, t.s);
-      dummy.updateMatrix();
-      treeTrunks.current!.setMatrixAt(i, dummy.matrix);
-      dummy.position.set(t.x, t.y + trunkH + t.s * 0.45, t.z);
-      dummy.scale.set(t.s, t.s * (0.85 + t.r * 0.3), t.s);
-      dummy.updateMatrix();
-      treeCrowns.current!.setMatrixAt(i, dummy.matrix);
+      placeTree(treeTrunks.current!, treeCrowns.current!, t, i, 0);
       c.copy(greens[Math.floor(t.r * greens.length)]).multiplyScalar(
         0.85 + (t.y > 1.2 ? 0.1 : 0.2) * t.r,
       );
@@ -856,6 +941,30 @@ function Plants({ mobile }: { mobile: boolean }) {
     }
   }, [parts]);
 
+  useEffect(() => {
+    pick.trees = treeCrowns.current;
+    return () => {
+      pick.trees = null;
+    };
+  }, []);
+  useFrame(() => {
+    if (bounces.trees.size === 0) return;
+    for (const [i, at] of bounces.trees) {
+      const age = fx.now - at;
+      const done = age > 1.4;
+      placeTree(
+        treeTrunks.current!,
+        treeCrowns.current!,
+        parts.trees[i],
+        i,
+        done ? 0 : wobble(age),
+      );
+      if (done) bounces.trees.delete(i);
+    }
+    treeTrunks.current!.instanceMatrix.needsUpdate = true;
+    treeCrowns.current!.instanceMatrix.needsUpdate = true;
+  });
+
   const { isl } = parts;
   return (
     <group>
@@ -909,6 +1018,22 @@ const FACADES = [
   "#f8edeb",
 ];
 
+type Building = ReturnType<typeof buildIsland>["buildings"][number];
+
+/** Places one building; a tap makes it wobble sideways, so the roof (and its tank) stays put. */
+function placeBuilding(
+  boxes: THREE.InstancedMesh,
+  b: Building,
+  i: number,
+  wob: number,
+) {
+  dummy.position.set(b.x, b.y0, b.z);
+  dummy.rotation.set(0, 0, 0);
+  dummy.scale.set(b.w * (1 + 0.12 * wob), b.y1 - b.y0, b.d * (1 + 0.12 * wob));
+  dummy.updateMatrix();
+  boxes.setMatrixAt(i, dummy.matrix);
+}
+
 function City() {
   const parts = useMemo(() => {
     const { buildings, tanks } = getIsland();
@@ -939,11 +1064,7 @@ function City() {
   useLayoutEffect(() => {
     const palette = FACADES.map(srgb);
     parts.buildings.forEach((b, i) => {
-      dummy.position.set(b.x, b.y0, b.z);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(b.w, b.y1 - b.y0, b.d);
-      dummy.updateMatrix();
-      boxes.current!.setMatrixAt(i, dummy.matrix);
+      placeBuilding(boxes.current!, b, i, 0);
       boxes.current!.setColorAt(i, palette[Math.floor(b.c * palette.length)]);
     });
     parts.tanks.forEach((t, i) => {
@@ -958,6 +1079,28 @@ function City() {
       m.current!.computeBoundingSphere();
     }
   }, [parts]);
+
+  useEffect(() => {
+    pick.buildings = boxes.current;
+    return () => {
+      pick.buildings = null;
+    };
+  }, []);
+  useFrame(() => {
+    if (bounces.buildings.size === 0) return;
+    for (const [i, at] of bounces.buildings) {
+      const age = fx.now - at;
+      const done = age > 1.4;
+      placeBuilding(
+        boxes.current!,
+        parts.buildings[i],
+        i,
+        done ? 0 : wobble(age),
+      );
+      if (done) bounces.buildings.delete(i);
+    }
+    boxes.current!.instanceMatrix.needsUpdate = true;
+  });
 
   return (
     <group>
@@ -1719,6 +1862,7 @@ function Drip() {
   const face = useRef<THREE.Group>(null);
   const halo = useRef<THREE.Group>(null);
   const props = useRef<THREE.Group>(null);
+  const body = useRef<THREE.Group>(null);
 
   useEffect(() => {
     dripRef.current = group.current;
@@ -1751,56 +1895,76 @@ function Drip() {
     props.current!.scale.setScalar(k.states);
     props.current!.visible = k.states > 0.01;
     props.current!.children[0].rotation.set(0.4, t * 0.5 * still, 0.2);
+
+    // a tap makes Drip hop and twirl, then land with a wobble
+    const b = body.current!;
+    const age = t - fx.jumpAt;
+    if (age >= 0 && age < 1.4) {
+      const j = Math.min(age / 0.8, 1);
+      const hop = Math.sin(j * Math.PI);
+      const land =
+        age > 0.8 ? Math.sin((age - 0.8) * 22) * Math.exp(-(age - 0.8) * 7) : 0;
+      b.position.y = hop * 2.2;
+      b.rotation.y = smooth(j) * TAU;
+      const wide = 1 - 0.08 * hop + 0.12 * land;
+      b.scale.set(wide, 1 + 0.16 * hop - 0.18 * land, wide);
+    } else if (b.position.y !== 0 || b.rotation.y !== 0) {
+      b.position.y = 0;
+      b.rotation.y = 0;
+      b.scale.set(1, 1, 1);
+    }
   });
 
   return (
     <group ref={group}>
-      <mesh geometry={parts.body} material={parts.bodyMat} renderOrder={8} />
-      <group ref={face}>
-        {[-1, 1].map((s) => (
-          <group key={s}>
-            <mesh
-              geometry={parts.eye}
-              material={parts.eyeMat}
-              position={[0.25 * s, -0.12, 0.68]}
-            />
-            <mesh
-              geometry={parts.shine}
-              material={parts.shineMat}
-              position={[0.22 * s, -0.06, 0.75]}
-            />
-            <mesh
-              geometry={parts.cheek}
-              material={parts.cheekMat}
-              position={[0.44 * s, -0.34, 0.62]}
-              rotation={[0, 0.6 * s, 0]}
-            />
-          </group>
-        ))}
-        <mesh
-          geometry={parts.smile}
-          material={parts.eyeMat}
-          position={[0, -0.36, 0.75]}
-          rotation={[-0.3, 0, 0]}
-        />
-      </group>
-      <group ref={halo}>
-        {Array.from({ length: 7 }, (_, i) => {
-          const a = (i / 7) * TAU;
-          return (
-            <mesh
-              key={i}
-              geometry={parts.puff}
-              material={parts.puffMat}
-              position={[
-                Math.cos(a) * 1.05,
-                -0.2 + Math.sin(a * 2) * 0.25,
-                Math.sin(a) * 1.05,
-              ]}
-              scale={0.32 + (i % 3) * 0.08}
-            />
-          );
-        })}
+      <group ref={body}>
+        <mesh geometry={parts.body} material={parts.bodyMat} renderOrder={8} />
+        <group ref={face}>
+          {[-1, 1].map((s) => (
+            <group key={s}>
+              <mesh
+                geometry={parts.eye}
+                material={parts.eyeMat}
+                position={[0.25 * s, -0.12, 0.68]}
+              />
+              <mesh
+                geometry={parts.shine}
+                material={parts.shineMat}
+                position={[0.22 * s, -0.06, 0.75]}
+              />
+              <mesh
+                geometry={parts.cheek}
+                material={parts.cheekMat}
+                position={[0.44 * s, -0.34, 0.62]}
+                rotation={[0, 0.6 * s, 0]}
+              />
+            </group>
+          ))}
+          <mesh
+            geometry={parts.smile}
+            material={parts.eyeMat}
+            position={[0, -0.36, 0.75]}
+            rotation={[-0.3, 0, 0]}
+          />
+        </group>
+        <group ref={halo}>
+          {Array.from({ length: 7 }, (_, i) => {
+            const a = (i / 7) * TAU;
+            return (
+              <mesh
+                key={i}
+                geometry={parts.puff}
+                material={parts.puffMat}
+                position={[
+                  Math.cos(a) * 1.05,
+                  -0.2 + Math.sin(a * 2) * 0.25,
+                  Math.sin(a) * 1.05,
+                ]}
+                scale={0.32 + (i % 3) * 0.08}
+              />
+            );
+          })}
+        </group>
       </group>
       {/* the three forms of water: ice on one side, vapour on the other */}
       <group ref={props}>
@@ -1877,6 +2041,172 @@ function Sun() {
       <directionalLight position={[3, 4, 12]} intensity={0.9} color="#ffffff" />
     </group>
   );
+}
+
+/* ------------------------------------------------------------------ taps on the island */
+function Ripples() {
+  const parts = useMemo(
+    () => ({
+      ring: new THREE.RingGeometry(0.86, 1, 56).rotateX(-Math.PI / 2),
+      mats: Array.from(
+        { length: RIPPLES },
+        () =>
+          new THREE.MeshBasicMaterial({
+            color: "#ffffff",
+            transparent: true,
+            depthWrite: false,
+            opacity: 0,
+          }),
+      ),
+    }),
+    [],
+  );
+  const group = useRef<THREE.Group>(null);
+  useFrame(() => {
+    group.current!.children.forEach((child, i) => {
+      const m = child as THREE.Mesh<
+        THREE.BufferGeometry,
+        THREE.MeshBasicMaterial
+      >;
+      const r = ripples[i];
+      const age = r ? fx.now - r.at : 99;
+      if (!r || age < 0 || age > 1.6) {
+        m.visible = false;
+        return;
+      }
+      m.visible = true;
+      m.position.set(r.x, 0.015, r.z);
+      m.scale.setScalar(0.06 + age * 0.5);
+      m.material.opacity = 0.85 * Math.pow(1 - age / 1.6, 1.5);
+    });
+  });
+  return (
+    <group ref={group}>
+      {parts.mats.map((mat, i) => (
+        <mesh
+          key={i}
+          geometry={parts.ring}
+          material={mat}
+          visible={false}
+          renderOrder={7}
+        />
+      ))}
+    </group>
+  );
+}
+
+/** Taps (and clicks) that miss the page's own controls and text go to the island. */
+const ON_PAGE =
+  "a, button, input, select, textarea, label, summary, [role='meter'], .reading, .step-card, .quiz-card, .phone-card";
+const CLOUD_MID = new THREE.Vector3(CLOUD_C[0], CLOUD_C[1] + 0.2, CLOUD_C[2]);
+
+function Interact() {
+  const camera = useThree((s) => s.camera);
+  useEffect(() => {
+    const ray = new THREE.Raycaster();
+    const ndc = new THREE.Vector2();
+    const unit = new THREE.Sphere(new THREE.Vector3(), 1);
+    const local = new THREE.Ray();
+    const hitPoint = new THREE.Vector3();
+    const radii = new THREE.Vector3();
+    const drip = new THREE.Vector3();
+    pointer.fine = matchMedia("(pointer: fine)").matches;
+
+    const onPage = (target: EventTarget | null) =>
+      target instanceof Element && target.closest(ON_PAGE) !== null;
+    const aim = (x: number, y: number) => {
+      ndc.set((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+    };
+    /** Distance along the ray to an ellipsoid, or Infinity. */
+    const ellipsoid = (centre: THREE.Vector3, r: THREE.Vector3) => {
+      local.origin.copy(ray.ray.origin).sub(centre).divide(r);
+      local.direction.copy(ray.ray.direction).divide(r).normalize();
+      if (!local.intersectSphere(unit, hitPoint)) return Infinity;
+      return hitPoint.multiply(r).add(centre).distanceTo(ray.ray.origin);
+    };
+    /** The nearest thing under the pointer, and what tapping it does. */
+    const find = (withGround: boolean) => {
+      const best = { d: Infinity, act: null as null | (() => void) };
+      const offer = (d: number, act: () => void) => {
+        if (d < best.d) {
+          best.d = d;
+          best.act = act;
+        }
+      };
+      const cloud = U.cloud.value;
+      if (cloud > 0.12) {
+        const s = 0.6 + 0.5 * cloud;
+        offer(
+          ellipsoid(CLOUD_MID, radii.set(2.5 * s, 1.1 * s, 1.4 * s)),
+          () => {
+            fx.rainAt = fx.now;
+          },
+        );
+      }
+      offer(ellipsoid(SUN_V, radii.setScalar(1.3)), () => {
+        fx.heatAt = fx.now;
+      });
+      const d = dripRef.current;
+      if (d?.visible && U.dropOpacity.value > 0.2) {
+        d.getWorldPosition(drip);
+        offer(ellipsoid(drip, radii.setScalar(0.42)), () => {
+          fx.jumpAt = fx.now;
+        });
+      }
+      const targets = [
+        pick.trees,
+        pick.buildings,
+        withGround ? pick.ground : null,
+      ].filter((m): m is THREE.Mesh => m !== null);
+      const [hit] = ray.intersectObjects(targets, false);
+      if (hit) {
+        const id = hit.instanceId;
+        if (hit.object === pick.trees && id !== undefined)
+          offer(hit.distance, () => bounces.trees.set(id, fx.now));
+        else if (hit.object === pick.buildings && id !== undefined)
+          offer(hit.distance, () => bounces.buildings.set(id, fx.now));
+        else offer(hit.distance, () => {});
+      }
+      // the sea: where the ray meets the water over the seabed
+      const { origin: o, direction: v } = ray.ray;
+      if (v.y < -1e-4) {
+        const k = -o.y / v.y;
+        const x = o.x + v.x * k;
+        const z = o.z + v.z * k;
+        if (islandRho(x, z) < 0.97 && height(x, z) < -0.02)
+          offer(k, () => addRipple(x, z));
+      }
+      return best.act;
+    };
+
+    const onClick = (e: MouseEvent) => {
+      // skip clicks on the page's own controls, and the end of selecting text
+      if (onPage(e.target) || getSelection()?.isCollapsed === false) return;
+      aim(e.clientX, e.clientY);
+      find(true)?.();
+    };
+    let lastHover = 0;
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      pointer.x = (e.clientX / innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / innerHeight) * 2 + 1;
+      const now = performance.now();
+      if (now - lastHover < 120) return;
+      lastHover = now;
+      aim(e.clientX, e.clientY);
+      const live = !onPage(e.target) && find(false) !== null;
+      document.body.style.cursor = live ? "pointer" : "";
+    };
+    window.addEventListener("click", onClick);
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => {
+      window.removeEventListener("click", onClick);
+      window.removeEventListener("pointermove", onMove);
+      document.body.style.cursor = "";
+    };
+  }, [camera]);
+  return null;
 }
 
 /* ------------------------------------------------------------------ labels */
@@ -1971,6 +2301,8 @@ function Stage({ onReady, mobile }: { onReady: () => void; mobile: boolean }) {
       <Vapour mobile={mobile} />
       <Arrows />
       <Drip />
+      <Ripples />
+      <Interact />
       <LabelDriver />
     </>
   );

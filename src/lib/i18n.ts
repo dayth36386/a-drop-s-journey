@@ -18,6 +18,7 @@ const th = {
   heroBody:
     "น้ำในแก้วของเราเคยเป็นเมฆ เคยเป็นเม็ดฝน และเคยไหลอยู่ในแม่น้ำ เลื่อนลงไปเที่ยวกับน้องหยด แล้วดูว่ามันเดินทางยังไง",
   start: "ออกเดินทาง",
+  tapHint: "ลองแตะเมฆ ดวงอาทิตย์ ทะเล ต้นไม้ หรือน้องหยดดูสิ",
   loading: "กำลังเติมน้ำลงทะเล",
   stepOf: (i: number, n: number) => `ขั้นที่ ${i} จาก ${n}`,
   stepsLabel: (title: string) => `ขั้นตอนในหัวข้อ${title}`,
@@ -88,6 +89,7 @@ const en: typeof th = {
   heroBody:
     "The water in your glass has been a cloud, a raindrop and a river. Scroll down and follow Drip to see how it travels.",
   start: "Let's go",
+  tapHint: "Try tapping the cloud, the Sun, the sea, a tree or Drip",
   loading: "Filling up the sea",
   stepOf: (i: number, n: number) => `Step ${i} of ${n}`,
   stepsLabel: (title: string) => `Steps in ${title}`,
